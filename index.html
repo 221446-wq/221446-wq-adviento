@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de Adviento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cielo1: #0a1433;
+    --cielo2: #1c2d63;
+    --rojo: #c0392b;
+    --verde: #1e7a4d;
+    --oro: #d8a23f;
+    --azul: #2d5aa6;
+    --vino: #8e2b4a;
+    --crema: #fff8ea;
+    --tinta: #2b1d14;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Nunito, system-ui, sans-serif;
+    color: var(--crema);
+    background-color: var(--cielo1);
+    background-image: radial-gradient(ellipse at 50% -10%, var(--cielo2), var(--cielo1) 70%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  header { text-align: center; padding: 36px 16px 8px; position: relative; z-index: 2; }
+  h1 {
+    font-family: 'Mountains of Christmas', cursive;
+    font-size: clamp(2.4rem, 8vw, 4.4rem);
+    line-height: 1;
+    margin: 0;
+    color: #fff;
+    text-shadow: 0 3px 0 var(--rojo), 0 0 28px rgba(255, 220, 150, .35);
+  }
+  .para { margin: .5rem 0 0; font-size: 1.15rem; opacity: .85; }
+  .estado {
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    margin-top: 16px; padding: 9px 16px; border-radius: 999px;
+    background: rgba(255, 255, 255, .09); font-size: .98rem;
+  }
+  .estado small { opacity: .65; }
+  .estado.error { background: rgba(192, 57, 43, .3); border-radius: 16px; }
+  .estado button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 4px 12px;
+    background: var(--crema); color: var(--tinta); cursor: pointer;
+  }
+
+  .prueba {
+    display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    max-width: 560px; margin: 14px auto 0; padding: 10px 14px; border-radius: 14px;
+    background: #fff3c4; color: var(--tinta); font-weight: 700; font-size: .95rem;
+    border: 2px dashed #d8a23f;
+  }
+  .prueba[hidden] { display: none; }
+  .prueba input[type=range] { width: 160px; accent-color: var(--rojo); }
+  .prueba output { min-width: 2ch; font-size: 1.2rem; color: var(--rojo); }
+  .prueba button {
+    font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 5px 12px;
+    background: var(--tinta); color: var(--crema); cursor: pointer;
+  }
+
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 56px; position: relative; z-index: 2; }
+  .rejilla { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .rejilla { grid-template-columns: repeat(4, 1fr); gap: 10px; } }
+  @media (max-width: 360px) { .rejilla { grid-template-columns: repeat(3, 1fr); } }
+
+  .casilla {
+    position: relative; aspect-ratio: 1; perspective: 800px;
+    border: 0; padding: 0; background: none; cursor: pointer;
+    font: inherit; color: inherit; border-radius: 12px;
+  }
+  .casilla:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+  .interior {
+    position: absolute; inset: 0; border-radius: 12px;
+    background: radial-gradient(circle at 50% 40%, #5c3b22, #1c110a);
+    box-shadow: inset 0 4px 14px rgba(0, 0, 0, .7);
+    display: grid; place-items: center;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+  }
+  .puerta {
+    position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d;
+    transition: transform .9s cubic-bezier(.3, 1.3, .5, 1);
+  }
+  .cara {
+    position: absolute; inset: 0; border-radius: 12px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: var(--c);
+  }
+  .frente {
+    display: grid; place-items: center;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, .28), inset 0 0 0 3px rgba(255, 255, 255, .16);
+  }
+  .frente::before {
+    content: ""; position: absolute; inset: 7px; border-radius: 8px;
+    border: 2px dashed rgba(255, 255, 255, .28);
+  }
+  .atras { transform: rotateY(180deg); filter: brightness(.6); }
+  .num {
+    font-family: 'Mountains of Christmas', cursive; font-weight: 700;
+    font-size: clamp(1.9rem, 6vw, 2.9rem); color: #fff;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+  }
+  .candado { position: absolute; right: 9px; bottom: 7px; font-size: .8rem; opacity: .75; }
+
+  .casilla.bloqueada { cursor: not-allowed; }
+  .casilla.bloqueada .frente { filter: saturate(.5) brightness(.8); }
+  .casilla.disponible:hover .puerta { transform: rotateY(-14deg); }
+  .casilla.abierta .puerta { transform: rotateY(-108deg); }
+  .casilla.hoy:not(.abierta) .frente { animation: brillo 1.8s ease-in-out infinite; }
+  @keyframes brillo {
+    50% { box-shadow: 0 6px 0 rgba(0, 0, 0, .28), 0 0 0 3px var(--oro), 0 0 30px rgba(255, 210, 120, .85); }
+  }
+  .casilla.sacudir .puerta { animation: sacudir .45s; }
+  @keyframes sacudir {
+    20% { transform: rotateY(-10deg); } 40% { transform: rotateY(5deg); }
+    60% { transform: rotateY(-5deg); } 80% { transform: rotateY(2deg); }
+  }
+
+  /* Aviso inferior */
+  .aviso {
+    position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+    max-width: calc(100% - 32px); width: max-content;
+    background: var(--crema); color: var(--tinta); font-weight: 700;
+    padding: 12px 18px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 30; text-align: center;
+  }
+  .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Ventana del regalo */
+  .velo {
+    position: fixed; inset: 0; background: rgba(5, 10, 30, .72);
+    display: none; place-items: center; padding: 16px; z-index: 20; overflow: hidden;
+  }
+  .velo.visible { display: grid; }
+  .tarjeta {
+    position: relative; z-index: 2;
+    background: var(--crema); color: var(--tinta);
+    width: 100%; max-width: 480px; max-height: 90vh; overflow: auto;
+    border-radius: 20px; padding: 30px 24px 26px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+    border-top: 10px solid var(--rojo);
+    animation: aparecer .5s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  @keyframes aparecer { from { transform: scale(.7) translateY(30px); opacity: 0; } }
+  .tarjeta .dia { font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--rojo); font-size: .85rem; }
+  .tarjeta h2 { font-family: 'Mountains of Christmas', cursive; font-size: 2.2rem; margin: .3rem 0 .6rem; line-height: 1.1; }
+  .tarjeta img {
+    max-width: 100%; max-height: 50vh; object-fit: contain; display: block; margin: 6px auto 14px;
+    border-radius: 12px; border: 6px solid #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); transform: rotate(-1.5deg);
+  }
+  .tarjeta p { white-space: pre-line; font-size: 1.08rem; line-height: 1.55; margin: 0 0 16px; }
+  .tarjeta .enlace {
+    display: inline-block; background: var(--verde); color: #fff; text-decoration: none;
+    font-weight: 800; padding: 10px 18px; border-radius: 999px; margin-bottom: 14px;
+  }
+  /* Estilo carta de amor */
+  .tarjeta.carta {
+    background-color: #fffdf6;
+    background-image: repeating-linear-gradient(transparent 0 31px, rgba(192, 57, 43, .14) 31px 32px);
+    background-position: 0 6px;
+    border-top: 0; border-left: 4px double rgba(192, 57, 43, .35);
+    text-align: left; padding: 30px 26px 24px 30px;
+  }
+  .tarjeta.carta .dia, .tarjeta.carta h2 { text-align: center; }
+  .tarjeta.carta p {
+    font-family: Caveat, cursive; font-size: 1.5rem; line-height: 32px; color: #3a2418; margin-bottom: 8px;
+  }
+  .tarjeta.poema p { text-align: center; }
+  .tarjeta .firma {
+    font-family: Caveat, cursive; font-weight: 700; font-size: 1.6rem; color: var(--rojo);
+    text-align: right; margin: 0 0 18px; white-space: normal;
+  }
+  .tarjeta.carta .enlace, .tarjeta.carta .cerrar { margin-inline: auto; }
+  .tarjeta.carta .enlace { display: table; }
+  .cerrar {
+    display: block; margin: 4px auto 0; font: inherit; font-weight: 800; border: 0; cursor: pointer;
+    background: var(--tinta); color: var(--crema); padding: 10px 22px; border-radius: 999px;
+  }
+  .confeti { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; z-index: 1; animation: confeti linear forwards; }
+  @keyframes confeti { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* Nieve */
+  .copo { position: fixed; top: -12px; color: #fff; pointer-events: none; z-index: 1; animation: caer linear infinite; }
+  @keyframes caer { to { transform: translate(var(--dx), 105vh); } }
+
+  footer { text-align: center; opacity: .5; font-size: .85rem; padding-bottom: 24px; position: relative; z-index: 2; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copo, .confeti { display: none; }
+    .puerta { transition: none; }
+    .casilla.hoy .frente, .tarjeta { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Calendario de Adviento</h1>
+  <p class="para" id="para"></p>
+  <div class="estado" id="estado">⏳ Comprobando la fecha…</div>
+  <div class="prueba" id="prueba" hidden>
+    🧪 MODO PRUEBA · Simular día
+    <input type="range" id="prueba-dia" min="1" max="24" value="24" aria-label="Día simulado">
+    <output id="prueba-num">24</output>
+    <button id="prueba-cerrar">Cerrar todas las puertas</button>
+  </div>
+</header>
+
+<main>
+  <div class="rejilla" id="rejilla"></div>
+</main>
+
+<footer>Una casilla nueva cada día de diciembre ✨</footer>
+
+<div class="velo" id="velo" role="dialog" aria-modal="true" aria-labelledby="regalo-titulo">
+  <div class="tarjeta">
+    <div class="dia" id="regalo-dia"></div>
+    <h2 id="regalo-titulo"></h2>
+    <img id="regalo-img" alt="" hidden>
+    <p id="regalo-mensaje"></p>
+    <p class="firma" id="regalo-firma" hidden></p>
+    <a class="enlace" id="regalo-enlace" target="_blank" rel="noopener" hidden></a>
+    <button class="cerrar" id="cerrar">Cerrar</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="regalos.js"></script>
+<script>
+(() => {
+  // ============================================================
+  //  MODO PRUEBA: true = puedes simular cualquier día para probar.
+  //  ⚠️ PONLO EN false ANTES DE COMPARTIR EL CALENDARIO.
+  // ============================================================
+  const MODO_PRUEBA = false;
+
+  const CFG = window.CALENDARIO;
+  const $ = (id) => document.getElementById(id);
+  const estado = $('estado');
+
+  if (!CFG || !Array.isArray(CFG.regalos)) {
+    estado.className = 'estado error';
+    estado.textContent = '⚠️ No se encontró regalos.js junto a esta página.';
+    return;
+  }
+
+  const ANIO = Number(CFG.anio);
+  const ZONA = CFG.zona || 'UTC';
+  $('para').textContent = CFG.para || '';
+
+  // ---------- Decodificación de regalos ----------
+  const CLAVE = 'nieve-y-turron';
+  function xorDia(bytes, dia) {
+    const k = new TextEncoder().encode(CLAVE + '#' + dia);
+    for (let i = 0; i < bytes.length; i++) bytes[i] ^= k[i % k.length] ^ ((i * 31 + dia * 7) & 255);
+    return bytes;
+  }
+  function decodificar(txt, dia) {
+    const bin = atob(txt);
+    const b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(xorDia(b, dia)));
+  }
+
+  // ---------- Hora real (no la del dispositivo) ----------
+  // Se pide la hora a internet y luego se cuenta con un reloj interno,
+  // así cambiar la fecha del ordenador o del móvil no sirve de nada.
+  let base = null;
+  const ahora = () => base + performance.now();
+
+  const limite = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('tiempo')), ms))]);
+  const FUENTES = [
+    async () => { // Cabecera Date del propio servidor (si la página está publicada en internet)
+      if (!/^https?:$/.test(location.protocol)) throw new Error('local');
+      const r = await fetch(location.pathname + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      const d = Date.parse(r.headers.get('date'));
+      if (!d) throw new Error('sin fecha');
+      return d;
+    },
+    ...['https://www.cloudflare.com/cdn-cgi/trace', 'https://1.1.1.1/cdn-cgi/trace'].map((url) => async () => {
+      const txt = await (await fetch(url, { cache: 'no-store' })).text();
+      const m = txt.match(/^ts=([\d.]+)/m);
+      if (!m) throw new Error('sin ts');
+      return parseFloat(m[1]) * 1000;
+    }),
+    async () => {
+      const txt = await (await fetch('https://time.akamai.com/?iso&t=' + Date.now(), { cache: 'no-store' })).text();
+      return Date.parse(txt.trim());
+    },
+  ];
+
+  async function sincronizar() {
+    const ms = await Promise.any(FUENTES.map((f) => limite(f(), 7000).then((v) => {
+      if (!Number.isFinite(v) || v < Date.UTC(2020, 0, 1)) throw new Error('fecha rara');
+      return v;
+    })));
+    base = ms - performance.now();
+  }
+
+  function fechaZona(ms) {
+    const o = {};
+    const partes = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(ms);
+    for (const p of partes) if (p.type !== 'literal') o[p.type] = Number(p.value);
+    return o; // { year, month, day }
+  }
+  let diaSimulado = 24;
+  const fechaActual = () => MODO_PRUEBA ? { year: ANIO, month: 12, day: diaSimulado } : fechaZona(ahora());
+  const desbloqueado = (dia, f) => f.year > ANIO || (f.year === ANIO && f.month === 12 && f.day >= dia);
+  const diasHasta = (dia, f) => Math.round((Date.UTC(ANIO, 11, dia) - Date.UTC(f.year, f.month - 1, f.day)) / 864e5);
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  // ---------- Casillas abiertas (solo para recordar qué puertas se ven abiertas) ----------
+  const CLAVE_LS = 'adviento-abiertas-' + ANIO;
+  let abiertas = new Set();
+  try { abiertas = new Set(JSON.parse(localStorage.getItem(CLAVE_LS) || '[]')); } catch (e) {}
+  const guardar = () => { try { localStorage.setItem(CLAVE_LS, JSON.stringify([...abiertas])); } catch (e) {} };
+
+  // ---------- Construcción de la rejilla ----------
+  const COLORES = ['var(--rojo)', 'var(--verde)', 'var(--oro)', 'var(--azul)', 'var(--vino)'];
+  function aleatorio(semilla) { // orden desordenado pero siempre el mismo
+    return () => { semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0; let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  const rnd = aleatorio(ANIO * 31 + 12);
+  const orden = Array.from({ length: 24 }, (_, i) => i + 1);
+  for (let i = orden.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [orden[i], orden[j]] = [orden[j], orden[i]]; }
+
+  const rejilla = $('rejilla');
+  const casillas = {};
+  const EMOJIS = ['🎁', '⭐', '🍪', '🎄', '❄️', '🔔', '🧦', '☃️'];
+  orden.forEach((dia, idx) => {
+    const b = document.createElement('button');
+    b.className = 'casilla bloqueada';
+    b.style.setProperty('--c', COLORES[idx % COLORES.length]);
+    b.setAttribute('aria-label', 'Día ' + dia);
+    b.innerHTML = `
+      <div class="interior" aria-hidden="true">${EMOJIS[dia % EMOJIS.length]}</div>
+      <div class="puerta" aria-hidden="true">
+        <div class="cara frente"><span class="num">${dia}</span><span class="candado">🔒</span></div>
+        <div class="cara atras"></div>
+      </div>`;
+    b.addEventListener('click', () => pulsar(dia));
+    rejilla.appendChild(b);
+    casillas[dia] = b;
+  });
+
+  function pintar() {
+    if (base === null) return;
+    const f = fechaActual();
+    for (let dia = 1; dia <= 24; dia++) {
+      const b = casillas[dia];
+      const ok = desbloqueado(dia, f);
+      b.classList.toggle('bloqueada', !ok);
+      b.classList.toggle('disponible', ok && !abiertas.has(dia));
+      b.classList.toggle('abierta', ok && abiertas.has(dia));
+      b.classList.toggle('hoy', ok && f.year === ANIO && f.month === 12 && f.day === dia);
+      b.querySelector('.candado').textContent = ok ? '' : '🔒';
+    }
+    const hoyTxt = `${f.day} de ${MESES[f.month - 1]}`;
+    let msg;
+    if (f.year > ANIO || (f.year === ANIO && f.month === 12 && f.day > 24)) msg = '🎄 ¡Todas las casillas están abiertas! Feliz Navidad';
+    else if (f.year === ANIO && f.month === 12) msg = `📅 Hoy es ${hoyTxt}: ¡ya puedes abrir la casilla ${f.day}!`;
+    else {
+      const n = diasHasta(1, f);
+      msg = n === 1 ? '⏳ ¡Mañana se abre la primera casilla!' : `⏳ Faltan ${n} días para abrir la primera casilla`;
+    }
+    estado.className = 'estado';
+    estado.innerHTML = '';
+    estado.append(msg);
+    const s = document.createElement('small');
+    s.textContent = MODO_PRUEBA ? '· fecha simulada' : '· fecha verificada';
+    estado.append(s);
+  }
+
+  // ---------- Interacción ----------
+  let temporizadorAviso;
+  function avisar(txt) {
+    const a = $('aviso');
+    a.textContent = txt;
+    a.classList.add('visible');
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(() => a.classList.remove('visible'), 2800);
+  }
+
+  function pulsar(dia) {
+    const b = casillas[dia];
+    if (base === null) { avisar('Aún estoy comprobando la fecha… 🕰️'); return; }
+    const f = fechaActual();
+    if (!desbloqueado(dia, f)) {
+      b.classList.remove('sacudir'); void b.offsetWidth; b.classList.add('sacudir');
+      const n = diasHasta(dia, f);
+      avisar(n === 1 ? `¡Paciencia! La casilla ${dia} se abre mañana 🤫` : `¡Nada de trampas! La casilla ${dia} se abre el ${dia} de diciembre (faltan ${n} días) 🤫`);
+      return;
+    }
+    if (abiertas.has(dia)) { mostrarRegalo(dia, false); return; }
+    abiertas.add(dia); guardar();
+    b.classList.remove('disponible', 'hoy');
+    b.classList.add('abierta');
+    setTimeout(() => mostrarRegalo(dia, true), 750);
+  }
+
+  const urlSegura = (u) => {
+    if (!u) return null;
+    if (/^data:image\/(jpeg|png|webp|gif);base64,/.test(u)) return u; // foto incrustada y oculta
+    try { const x = new URL(u, location.href); return /^https?:$|^file:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; }
+  };
+
+  let ultimoFoco = null;
+  function mostrarRegalo(dia, celebrar) {
+    let r;
+    try { r = decodificar(CFG.regalos[dia - 1], dia); }
+    catch (e) { r = { titulo: 'Ups…', mensaje: 'No se pudo leer el regalo de este día.' }; }
+    const esCarta = !!(r.carta || r.poema);
+    $('regalo-dia').textContent = `Día ${dia} de diciembre` + (r.poema ? ' · ✍️ Un poema para ti' : r.carta ? ' · 💌 Una carta para ti' : '');
+    $('regalo-titulo').textContent = r.titulo || '¡Sorpresa!';
+    $('regalo-mensaje').textContent = r.mensaje || '';
+    document.querySelector('.tarjeta').classList.toggle('carta', esCarta);
+    document.querySelector('.tarjeta').classList.toggle('poema', !!r.poema);
+    const firma = $('regalo-firma');
+    firma.hidden = !(esCarta && CFG.firma);
+    firma.textContent = CFG.firma || '';
+    const img = $('regalo-img'), src = urlSegura(r.imagen);
+    img.hidden = !src; if (src) img.src = src; else img.removeAttribute('src');
+    const a = $('regalo-enlace'), href = urlSegura(r.enlace);
+    a.hidden = !href; if (href) { a.href = href; a.textContent = r.textoEnlace || 'Abrir enlace'; }
+    ultimoFoco = document.activeElement;
+    $('velo').classList.add('visible');
+    $('cerrar').focus();
+    if (celebrar) confeti();
+  }
+  function cerrar() {
+    $('velo').classList.remove('visible');
+    document.querySelectorAll('.confeti').forEach((c) => c.remove());
+    if (ultimoFoco) ultimoFoco.focus();
+  }
+  $('cerrar').addEventListener('click', cerrar);
+  $('velo').addEventListener('click', (e) => { if (e.target.id === 'velo') cerrar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('velo').classList.contains('visible')) cerrar(); });
+
+  function confeti() {
+    const velo = $('velo');
+    const cols = ['#c0392b', '#1e7a4d', '#d8a23f', '#ffffff', '#2d5aa6'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('span');
+      c.className = 'confeti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = cols[i % cols.length];
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's';
+      c.style.animationDelay = Math.random() * .4 + 's';
+      velo.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // ---------- Nieve ----------
+  for (let i = 0; i < 45; i++) {
+    const c = document.createElement('span');
+    c.className = 'copo';
+    c.textContent = Math.random() < .5 ? '❄' : '•';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.fontSize = 6 + Math.random() * 14 + 'px';
+    c.style.opacity = .3 + Math.random() * .6;
+    c.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+    c.style.animationDuration = 8 + Math.random() * 12 + 's';
+    c.style.animationDelay = -Math.random() * 20 + 's';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+  }
+
+  // ---------- Arranque ----------
+  async function iniciar() {
+    if (MODO_PRUEBA) {
+      base = 0;
+      $('prueba').hidden = false;
+      $('prueba-dia').addEventListener('input', (e) => {
+        diaSimulado = Number(e.target.value);
+        $('prueba-num').textContent = diaSimulado;
+        pintar();
+      });
+      $('prueba-cerrar').addEventListener('click', () => {
+        abiertas.clear(); guardar(); pintar();
+        avisar('Puertas cerradas 🚪');
+      });
+      pintar();
+      return;
+    }
+    estado.className = 'estado';
+    estado.textContent = '⏳ Comprobando la fecha…';
+    try {
+      await sincronizar();
+      pintar();
+    } catch (e) {
+      estado.className = 'estado error';
+      estado.innerHTML = '';
+      estado.append('⚠️ No pude comprobar la fecha. Necesitas conexión a internet.');
+      const btn = document.createElement('button');
+      btn.textContent = 'Reintentar';
+      btn.addEventListener('click', iniciar);
+      estado.append(btn);
+    }
+  }
+  iniciar();
+  setInterval(pintar, 30000); // pasa de día solo, a medianoche
+  setInterval(() => { if (base !== null) sincronizar().then(pintar).catch(() => {}); }, 15 * 60000);
+})();
+</script>
+</body>
+</html>
